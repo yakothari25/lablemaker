@@ -165,5 +165,7 @@ button:hover { background: #143e2c; }
   body > :not(#print-output) { display: none !important; }
   #print-output { display: block; }
   #print-output .label-page { break-inside: avoid; print-color-adjust: exact; }
+  /* Keep the rotated label together when Chromium paginates multiple copies. */
+  #print-output .label-page.landscape { display: inline-block; vertical-align: top; }
   #print-output .label-page + .label-page { break-before: page; }
 }
