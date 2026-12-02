@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create bilingual product labels with nutrition information and Code 128 barcodes.">
+  <title>Label Studio</title>
+  <link rel="stylesheet" href="./styles.css">
+  <style id="page-size"></style>
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Label Studio</div>
+    <a href="#catalog">Catalog settings</a>
+  </header>
+  <main id="workspace">
+    <div class="intro">
+      <h1>Product labels</h1>
+      <p>Enter a product, check the preview, and print on your label stock.</p>
+    </div>
+    <div class="workspace-grid">
+      <section class="panel">
+        <form id="label-form">
+          <fieldset>
+            <legend>Product details</legend>
+            <div class="fields">
+              <label class="wide">Product name<input name="name" list="products" autocomplete="off" required><datalist id="products"></datalist></label>
+              <label class="wide">Hindi name<input name="hindiName" lang="hi"></label>
+              <label>Item code<input name="itemCode" required autocomplete="off" maxlength="48"></label>
+              <label>Nutrition ID<input name="nutritionId" list="nutrition-ids" autocomplete="off"><datalist id="nutrition-ids"></datalist></label>
+              <label>Net weight<input name="weight" placeholder="500 g" required></label>
+              <label>MRP (₹)<input name="price" type="number" min="0" step="0.01" required></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Batch and registration</legend>
+            <div class="fields">
+              <label>Batch number<input name="batch" required></label>
+              <label>Manufacture date<input name="manufactured" type="date" required></label>
+              <label>Use-by date<input name="useBy" type="date" required></label>
+              <label>FSSAI licence number<input name="fssai" inputmode="numeric" pattern="[0-9]{14}" title="Enter 14 digits" required></label>
+              <label class="wide">UDYAM number<input name="udyam" required></label>
+            </div>
+          </fieldset>
+          <details class="seller-settings">
+            <summary>Marketer details</summary>
+            <div class="fields">
+              <label class="wide">Business name<input name="seller"></label>
+              <label class="wide">Address<textarea name="address" rows="2"></textarea></label>
+              <label>Email<input name="email" type="email"></label>
+              <label>Customer care number<input name="phone" type="tel"></label>
+              <label class="wide">Additional label text<textarea name="note" rows="2"></textarea></label>
+            </div>
+          </details>
+        </form>
+      </section>
+      <section class="panel preview-panel" aria-labelledby="preview-heading">
+        <h2 id="preview-heading">Label preview</h2>
+        <div id="preview-surface"><article id="preview" class="label"></article></div>
+        <div class="fields print-settings">
+          <label>Width (mm)<input form="label-form" name="width" type="number" min="30" max="150" step="0.1" value="56" required></label>
+          <label>Height (mm)<input form="label-form" name="height" type="number" min="35" max="200" step="0.1" value="76" required></label>
+          <label>Copies<input form="label-form" name="copies" type="number" min="1" max="100" value="1" required></label>
+        </div>
+        <button type="submit" form="label-form">Print labels</button>
+        <p class="hint">Choose your Bluetooth printer in the print dialog. Match the paper size to your label stock and use 100% scale.</p>
+        <p id="label-status" class="status" role="status"></p>
+      </section>
+    </div>
+    <section id="catalog" class="panel catalog-panel" aria-labelledby="catalog-heading">
+      <div>
+        <h2 id="catalog-heading">Catalog settings</h2>
+        <p class="hint">Load CSV files or use Google Sheets CSV export links that allow browser access. Links are saved in this browser.</p>
+      </div>
+      <div class="catalog-grid">
+        <form class="source-form" data-source="products">
+          <h3>Product catalog</h3>
+          <label>CSV export link<input name="url" type="url" placeholder="https://…"></label>
+          <div class="source-actions"><button type="submit" class="secondary">Load link</button><label class="file-button">Choose CSV<input name="file" type="file" accept=".csv,text/csv"></label></div>
+          <p class="status" role="status"></p>
+        </form>
+        <form class="source-form" data-source="nutrition">
+          <h3>Nutrition table</h3>
+          <label>CSV export link<input name="url" type="url" placeholder="https://…"></label>
+          <div class="source-actions"><button type="submit" class="secondary">Load link</button><label class="file-button">Choose CSV<input name="file" type="file" accept=".csv,text/csv"></label></div>
+          <p class="status" role="status"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+  <section id="print-output" aria-hidden="true"></section>
+</body>
+</html>
