@@ -3,9 +3,11 @@ import { code128, readCatalog, weightInGrams } from "./label.mjs";
 const form = document.querySelector("#label-form");
 const field = name => form.elements.namedItem(name);
 const preview = document.querySelector("#preview");
+const previewPage = document.querySelector("#preview-page");
 const surface = document.querySelector("#preview-surface");
 const printOutput = document.querySelector("#print-output");
 const pageSize = document.querySelector("#page-size");
+const printSize = document.querySelector("#print-size");
 const labelStatus = document.querySelector("#label-status");
 const catalogs = { products: new Map(), nutrition: new Map() };
 const massFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3, minimumFractionDigits: 3 });
@@ -119,16 +121,22 @@ function fitPreview() {
   const style = getComputedStyle(surface);
   const inset = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
   const verticalInset = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-  const scale = Math.max(0, Math.min(1, (surface.clientWidth - inset) / preview.offsetWidth, 400 / preview.offsetHeight));
+  const scale = Math.max(0, Math.min(1, (surface.clientWidth - inset) / previewPage.offsetWidth, 400 / previewPage.offsetHeight));
   surface.style.setProperty("--preview-scale", scale);
-  surface.style.height = Math.ceil(preview.offsetHeight * scale + verticalInset) + "px";
+  surface.style.height = Math.ceil(previewPage.offsetHeight * scale + verticalInset) + "px";
 }
 
 function updatePreview() {
   const values = Object.fromEntries(Array.from(new FormData(form), ([name, value]) => [name, value.trim()]));
   const { width, height } = getDimensions();
-  preview.style.setProperty("--label-width", width + "mm");
-  preview.style.setProperty("--label-height", height + "mm");
+  const landscape = values.orientation === "landscape";
+  const paperWidth = landscape ? height : width;
+  const paperHeight = landscape ? width : height;
+  previewPage.style.setProperty("--label-width", width + "mm");
+  previewPage.style.setProperty("--label-height", height + "mm");
+  previewPage.classList.toggle("landscape", landscape);
+  const sizeText = `${paperWidth} × ${paperHeight} mm`;
+  if (printSize.value !== sizeText) printSize.value = sizeText;
   const grams = weightInGrams(values.weight);
   field("weight").setCustomValidity(values.weight && !(grams > 0 && Number.isFinite(grams)) ? "Enter a positive weight in grams or kilograms." : "");
   field("name").setCustomValidity(field("name").value && !values.name ? "Enter a product name." : "");
@@ -159,7 +167,7 @@ function updatePreview() {
   );
   const error = barcodeError || (overflow ? "Some label text does not fit. Increase the label size or shorten the text." : "");
   status(labelStatus, error, Boolean(error));
-  return { values, barcode, width, height, error };
+  return { values, barcode, width, height, landscape, paperWidth, paperHeight, error };
 }
 
 let autofilled = null;
@@ -188,16 +196,18 @@ form.addEventListener("invalid", ({ target }) => {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  const { values, barcode, width, height, error } = updatePreview();
+  const { values, barcode, width, height, landscape, paperWidth, paperHeight, error } = updatePreview();
   if (!form.reportValidity() || error) return;
-  pageSize.textContent = `@page { size: ${width}mm ${height}mm; margin: 0; }`;
+  pageSize.textContent = `@page { size: ${paperWidth}mm ${paperHeight}mm; margin: 0; }`;
   printOutput.style.setProperty("--label-width", width + "mm");
   printOutput.style.setProperty("--label-height", height + "mm");
   const pages = document.createDocumentFragment();
   for (let i = 0; i < Number(values.copies); i++) {
     const label = element("article", "label");
     renderLabel(label, values, barcode);
-    pages.append(label);
+    const page = element("div", landscape ? "label-page landscape" : "label-page");
+    page.append(label);
+    pages.append(page);
   }
   printOutput.replaceChildren(pages);
   window.print();
@@ -267,11 +277,11 @@ for (const sourceForm of document.querySelectorAll(".source-form")) {
     fileInput.value = "";
   });
   try {
-    urlField.value = localStorage.getItem(storageKey) || "";
-    if (urlField.value) loadLink();
+    urlField.value = localStorage.getItem(storageKey) || urlField.defaultValue;
   } catch {
     // Links can still be entered and loaded when browser storage is unavailable.
   }
+  if (urlField.value) loadLink();
 }
 
 const today = new Date();
