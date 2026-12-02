@@ -41,7 +41,7 @@ legend { padding: 0; margin-bottom: .55rem; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem .8rem; }
 .wide { grid-column: 1 / -1; }
 label { display: block; font-size: .875rem; font-weight: 600; }
-input, textarea {
+input, textarea, select {
   display: block;
   width: 100%;
   min-width: 0;
@@ -67,12 +67,13 @@ summary { cursor: pointer; font-weight: 700; }
   border-radius: .5rem;
   padding: 1rem;
 }
-#preview {
+#preview-page {
   position: absolute;
   left: 50%;
   transform: translateX(-50%) scale(var(--preview-scale, 1));
   transform-origin: top center;
 }
+.orientation { margin-top: .85rem; }
 .print-settings { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .85rem 0; }
 button, .file-button {
   display: inline-block;
@@ -101,6 +102,23 @@ button:hover { background: #143e2c; }
 .source-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
 #print-output { display: none; }
 
+.label-page {
+  position: relative;
+  width: var(--label-width, 56mm);
+  height: var(--label-height, 76mm);
+  overflow: hidden;
+}
+.label-page.landscape {
+  width: var(--label-height, 76mm);
+  height: var(--label-width, 56mm);
+}
+.label-page.landscape > .label {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  transform: rotate(90deg);
+  transform-origin: top left;
+}
 .label {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
@@ -146,6 +164,6 @@ button:hover { background: #143e2c; }
   html, body { margin: 0; padding: 0; background: #fff; }
   body > :not(#print-output) { display: none !important; }
   #print-output { display: block; }
-  #print-output .label { break-inside: avoid; print-color-adjust: exact; }
-  #print-output .label + .label { break-before: page; }
+  #print-output .label-page { break-inside: avoid; print-color-adjust: exact; }
+  #print-output .label-page + .label-page { break-before: page; }
 }
