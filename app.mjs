@@ -22,7 +22,11 @@ function status(node, message, error = false) {
   node.dataset.error = String(error);
 }
 
-function dateLabel(value) {
+function dateLabel(value, format) {
+  if (format === "mm-yy" && value) {
+    const [year, month] = value.split("-");
+    return month + "/" + year.slice(-2);
+  }
   return value.split("-").reverse().join("/");
 }
 
@@ -65,8 +69,8 @@ function renderLabel(label, values, barcode) {
   right.append(priceBlock);
   for (const [title, value] of [
     ["BATCH NO.", values.batch],
-    ["MFG. DATE", dateLabel(values.manufactured)],
-    ["USE BY", dateLabel(values.useBy)],
+    ["MFG. DATE", dateLabel(values.manufactured, values.dateFormat)],
+    ["USE BY", dateLabel(values.useBy, values.dateFormat)],
   ]) {
     const block = element("p", "");
     block.append(element("strong", "", title), element("span", "", value || "—"));
