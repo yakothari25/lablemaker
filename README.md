@@ -20,7 +20,7 @@ Net quantity accepts grams, kilograms, millilitres, litres, and whole pieces, in
 
 1. Pair the printer and install its driver or print service so it appears among the device’s printers.
 2. Set the label width and height to your actual stock in millimetres. The initial setting is 56 × 76 mm, based on the original renderer’s aspect ratio.
-3. Fill the batch fields and review the prefilled registration information, business details, and additional text. Edit business details and additional text under **Marketer details**.
+3. Fill the batch fields and choose **Label date format**. **DD/MM/YYYY** is the default, and **MM/YY** displays month and year for both manufacture and use-by dates in the preview and printed labels. Enter the full dates using the date pickers for date validation. Review the prefilled registration information, business details, and additional text. Edit business details and additional text under **Marketer details**.
 4. Set the copy count and select **Print labels**. The site prepares one page per requested copy.
 5. In the print dialog, select the Bluetooth printer, choose matching stock, set scale to 100%, turn off headers and footers, and leave the dialog’s copy count at one. Run one test label and scan its barcode before printing a batch.
 

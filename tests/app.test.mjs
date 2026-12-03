@@ -160,13 +160,17 @@ test("a product typed while loading is filled after its catalog arrives", async 
   assert.equal(field("price").value, "95");
 });
 
-test("the normal submit handler prepares each copy and rejects invalid dates", async t => {
-  const { window, input } = await start(t);
+test("date formats apply to the preview and every print copy while dates validate", async t => {
+  const { window, input, field } = await start(t);
   input("name", "MASALA  CHANA 250 GM");
   input("batch", "TEST-001");
   input("manufactured", "2026-12-03");
   input("useBy", "2027-01-03");
   input("copies", "2");
+  const preview = window.document.querySelector("#preview");
+  assert.equal(field("dateFormat").value, "dd-mm-yyyy");
+  assert.match(preview.textContent, /03\/12\/2026/);
+  assert.match(preview.textContent, /03\/01\/2027/);
   let prints = 0;
   window.print = () => { prints++; };
   const form = window.document.querySelector("#label-form");
@@ -179,9 +183,34 @@ test("the normal submit handler prepares each copy and rejects invalid dates", a
   assert.equal(copies.length, 2);
   assert.match(copies[0].textContent, /00123456789/);
   assert.match(copies[0].textContent, /446 KCAL/);
+  for (const copy of copies) {
+    assert.match(copy.textContent, /03\/12\/2026/);
+    assert.match(copy.textContent, /03\/01\/2027/);
+  }
   window.dispatchEvent(new window.Event("afterprint"));
   assert.equal(window.document.querySelector("#print-output").children.length, 0);
+
+  input("dateFormat", "mm-yy", "change");
+  assert.match(preview.textContent, /MFG\. DATE12\/26/);
+  assert.match(preview.textContent, /USE BY01\/27/);
+  form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+  assert.equal(prints, 2);
+  for (const copy of window.document.querySelectorAll("#print-output .label")) {
+    assert.match(copy.textContent, /MFG\. DATE12\/26/);
+    assert.match(copy.textContent, /USE BY01\/27/);
+  }
+  window.dispatchEvent(new window.Event("afterprint"));
+
+  input("dateFormat", "dd-mm-yyyy", "change");
+  assert.match(preview.textContent, /03\/12\/2026/);
+  assert.match(preview.textContent, /03\/01\/2027/);
+  assert.equal(field("manufactured").value, "2026-12-03");
+  assert.equal(field("useBy").value, "2027-01-03");
+  input("dateFormat", "mm-yy", "change");
   input("useBy", "2026-12-02");
   form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
-  assert.equal(prints, 1);
+  assert.equal(prints, 2);
+  assert.match(field("useBy").validationMessage, /on or after/);
+  input("useBy", "");
+  assert.match(preview.textContent, /USE BY—/);
 });
