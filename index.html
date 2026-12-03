@@ -29,7 +29,7 @@
               <label class="wide">Hindi name<input name="hindiName" lang="hi"></label>
               <label>Item code<input name="itemCode" required autocomplete="off" maxlength="48"></label>
               <label>Nutrition ID<input name="nutritionId" list="nutrition-ids" autocomplete="off"><datalist id="nutrition-ids"></datalist></label>
-              <label>Net weight<input name="weight" placeholder="500 g" required></label>
+              <label>Net quantity<input name="weight" placeholder="500 g, 100 ml or 8 pcs" required></label>
               <label>MRP (₹)<input name="price" type="number" min="0" step="0.01" required></label>
             </div>
           </fieldset>
@@ -39,18 +39,20 @@
               <label>Batch number<input name="batch" required></label>
               <label>Manufacture date<input name="manufactured" type="date" required></label>
               <label>Use-by date<input name="useBy" type="date" required></label>
-              <label>FSSAI licence number<input name="fssai" inputmode="numeric" pattern="[0-9]{14}" title="Enter 14 digits" required></label>
-              <label class="wide">UDYAM number<input name="udyam" required></label>
+              <label>FSSAI licence number<input name="fssai" inputmode="numeric" pattern="[0-9]{14}" title="Enter 14 digits" value="11524078000275" required></label>
+              <label class="wide">UDYAM number<input name="udyam" value="UDYAM-MH-20-0007607" required></label>
             </div>
           </fieldset>
           <details class="seller-settings">
             <summary>Marketer details</summary>
             <div class="fields">
-              <label class="wide">Business name<input name="seller"></label>
-              <label class="wide">Address<textarea name="address" rows="2"></textarea></label>
-              <label>Email<input name="email" type="email"></label>
-              <label>Customer care number<input name="phone" type="tel"></label>
-              <label class="wide">Additional label text<textarea name="note" rows="2"></textarea></label>
+              <label class="wide">Business name<input name="seller" value="Kalyan Enterprises"></label>
+              <label class="wide">Address<textarea name="address" rows="2">Shop no. 2, Plot no. 296, Gokulpeth, Nagpur - 440010, Maharashtra, INDIA.</textarea></label>
+              <label>Email<input name="email" type="email" value="kalyanent20@gmail.com"></label>
+              <label>Customer care number<input name="phone" type="tel" value="9028838587"></label>
+              <label class="wide">Additional label text<textarea name="note" rows="5">Percent Daily Values are based on a 2,000 calorie diet.
+Your daily values may be higher or lower depending on your calories need.
+NON STANDARD SIZE UNDER THE LEGAL METROLOGY (PACKED COMMODITIES) RULES, 2011*</textarea></label>
             </div>
           </details>
         </form>
@@ -76,13 +78,13 @@
       <div class="catalog-grid">
         <form class="source-form" data-source="products">
           <h3>Product catalog</h3>
-          <label>CSV export link<input name="url" type="url" placeholder="https://…"></label>
+          <label>CSV export link<input name="url" type="url" placeholder="https://…" value="https://docs.google.com/spreadsheets/d/1c3I17FmVon7n1OpUv5jtGE7rQxHlh0xMGHVhhSasy_w/export?format=csv&amp;gid=333238331"></label>
           <div class="source-actions"><button type="submit" class="secondary">Load link</button><label class="file-button">Choose CSV<input name="file" type="file" accept=".csv,text/csv"></label></div>
           <p class="status" role="status"></p>
         </form>
         <form class="source-form" data-source="nutrition">
           <h3>Nutrition table</h3>
-          <label>CSV export link<input name="url" type="url" placeholder="https://…"></label>
+          <label>CSV export link<input name="url" type="url" placeholder="https://…" value="https://docs.google.com/spreadsheets/d/1c3I17FmVon7n1OpUv5jtGE7rQxHlh0xMGHVhhSasy_w/export?format=csv&amp;gid=1085443537"></label>
           <div class="source-actions"><button type="submit" class="secondary">Load link</button><label class="file-button">Choose CSV<input name="file" type="file" accept=".csv,text/csv"></label></div>
           <p class="status" role="status"></p>
         </form>
