@@ -29,9 +29,33 @@ export function code128(value) {
 }
 
 export function weightInGrams(weight) {
-  const match = /^(\d+(?:\.\d+)?|\.\d+)\s*(kg|g|gm|grm|grams?|kilograms?)$/i.exec(weight.trim());
-  if (!match) return NaN;
-  return Number(match[1]) * (/^(kg|kilogram)/i.test(match[2]) ? 1000 : 1);
+  const quantity = parseQuantity(weight);
+  return quantity?.unit === "g" ? quantity.amount : NaN;
+}
+
+export function parseQuantity(value) {
+  const match = /^(\d+(?:\.\d+)?|\.\d+)\s*(kg|g|gm|gr|grm|grams?|kilograms?|ml|millilit(?:er|re)s?|l|ltr|lit(?:er|re)s?|pcs?|pieces?|pic|nos?)$/i.exec(value.trim());
+  if (!match) return null;
+  const sourceUnit = match[2].toLowerCase();
+  const factor = /^(kg|kilograms?|l|ltr|lit(?:er|re)s?)$/.test(sourceUnit) ? 1000 : 1;
+  const amount = Number(match[1]) * factor;
+  let unit = "g";
+  if (/^(pc|piece|pic|no)/.test(sourceUnit)) unit = "piece";
+  else if (/^(ml|millilit|l)/.test(sourceUnit)) unit = "ml";
+  if (!(amount > 0) || !Number.isFinite(amount) || (unit === "piece" && !Number.isInteger(amount))) return null;
+  return { amount, unit };
+}
+
+export function normalizeProductName(value) {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function findProduct(catalog, name) {
+  const exact = catalog.get(name.trim());
+  if (exact) return exact;
+  const normalized = normalizeProductName(name);
+  const matches = [...catalog].filter(([key]) => normalizeProductName(key) === normalized);
+  return matches.length === 1 ? matches[0][1] : undefined;
 }
 
 export function parseCsv(text) {
@@ -66,18 +90,25 @@ export function parseCsv(text) {
 }
 
 export function readCatalog(text, source) {
+  if (/^\s*<(?:!doctype|html|head|body)\b/i.test(text)) throw new Error("The link returned a web page. Use a CSV export link.");
   const [header, ...rows] = parseCsv(text);
   if (!header) throw new Error("The CSV is empty.");
   if (source === "products") {
     if (header.length < 4) throw new Error("Expected the product sheet with at least four columns.");
-    return new Map(rows.filter(row => row[0]).map(row => [row[0], {
-      hindiName: row[1] ?? "", itemCode: row[2] ?? "", price: row[3] ?? "",
-      weight: row[7] ?? "", nutritionId: row[9] ?? "",
+    const cleanCell = (value = "") => {
+      const unavailable = /^(?:#(?:N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|ERROR!)|na|n\/a|null|none)$/i.test(value);
+      return unavailable ? "" : value;
+    };
+    const catalog = new Map(rows.filter(row => cleanCell(row[0])).map(row => [row[0], {
+      hindiName: cleanCell(row[1]), itemCode: cleanCell(row[2]), price: cleanCell(row[3]),
+      weight: cleanCell(row[7]), nutritionId: cleanCell(row[9]),
     }]));
+    if (!catalog.size) throw new Error("The product CSV has no usable products. Check the sheet and export it again.");
+    return catalog;
   }
   const id = header.findIndex(column => column.toLowerCase() === "id");
   if (id < 0) throw new Error("The nutrition CSV needs an ID column.");
-  return new Map(rows.filter(row => row[id]).map(row => {
+  const catalog = new Map(rows.filter(row => row[id]).map(row => {
     const entries = header.map((column, index) => [column, row[index] ?? ""]);
     const energy = entries.find(([column]) => column.toLowerCase() === "energy")?.[1];
     const nutrients = energy && !/^(?:na|n\/a|null|none)$/i.test(energy)
@@ -85,4 +116,6 @@ export function readCatalog(text, source) {
       : [];
     return [row[id], nutrients];
   }));
+  if (!catalog.size) throw new Error("The nutrition CSV has no nutrition IDs. Check the sheet and export it again.");
+  return catalog;
 }

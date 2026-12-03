@@ -1,4 +1,4 @@
-import { code128, readCatalog, weightInGrams } from "./label.mjs";
+import { code128, findProduct, normalizeProductName, parseQuantity, readCatalog } from "./label.mjs";
 
 const form = document.querySelector("#label-form");
 const field = name => form.elements.namedItem(name);
@@ -8,7 +8,7 @@ const printOutput = document.querySelector("#print-output");
 const pageSize = document.querySelector("#page-size");
 const labelStatus = document.querySelector("#label-status");
 const catalogs = { products: new Map(), nutrition: new Map() };
-const massFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3, minimumFractionDigits: 3 });
+const unitPriceFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3, minimumFractionDigits: 3 });
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -51,12 +51,13 @@ function renderLabel(label, values, barcode) {
   if (note) left.append(element("p", "label-note", note));
 
   const right = element("div", "label-right");
-  const grams = weightInGrams(values.weight);
+  const quantity = parseQuantity(values.weight);
   const price = values.price === "" ? NaN : Number(values.price);
-  const unitPrice = Number.isFinite(price / grams) ? "₹" + massFormat.format(price / grams) + " per g" : "—";
+  const unitPrice = quantity && Number.isFinite(price / quantity.amount)
+    ? "₹" + unitPriceFormat.format(price / quantity.amount) + " per " + quantity.unit : "—";
   const priceBlock = element("p", "");
   for (const line of [
-    "NET WT · " + (values.weight || "—"),
+    "NET QTY · " + (values.weight || "—"),
     "MRP · " + (Number.isFinite(price) ? "₹" + price.toFixed(2) : "—"),
     "(including GST)",
     "USP · " + unitPrice,
@@ -129,8 +130,8 @@ function updatePreview() {
   const { width, height } = getDimensions();
   preview.style.setProperty("--label-width", width + "mm");
   preview.style.setProperty("--label-height", height + "mm");
-  const grams = weightInGrams(values.weight);
-  field("weight").setCustomValidity(values.weight && !(grams > 0 && Number.isFinite(grams)) ? "Enter a positive weight in grams or kilograms." : "");
+  field("weight").setCustomValidity(values.weight && !parseQuantity(values.weight)
+    ? "Enter a positive quantity in g, kg, ml, litres or pieces." : "");
   field("name").setCustomValidity(field("name").value && !values.name ? "Enter a product name." : "");
   for (const name of ["batch", "udyam"]) {
     field(name).setCustomValidity(field(name).value && !values[name] ? "Enter a value." : "");
@@ -163,23 +164,31 @@ function updatePreview() {
 }
 
 let autofilled = null;
+let autofilledName = "";
 function selectProduct() {
-  const product = catalogs.products.get(field("name").value.trim());
+  const name = normalizeProductName(field("name").value);
+  const product = findProduct(catalogs.products, field("name").value);
+  if (product === autofilled) return;
   if (product) {
-    for (const [name, value] of Object.entries(product)) field(name).value = value;
+    for (const [key, value] of Object.entries(product)) {
+      if (name !== autofilledName || !autofilled || field(key).value === autofilled[key]) field(key).value = value;
+    }
   } else if (autofilled) {
     for (const [name, value] of Object.entries(autofilled)) {
       if (field(name).value === value) field(name).value = "";
     }
   }
   autofilled = product;
+  autofilledName = product ? name : "";
 }
 
-document.addEventListener("input", ({ target }) => {
+function updateFromField({ target }) {
   if (target.form !== form) return;
   if (target === field("name")) selectProduct();
   updatePreview();
-});
+}
+document.addEventListener("input", updateFromField);
+document.addEventListener("change", updateFromField);
 
 form.addEventListener("invalid", ({ target }) => {
   const details = target.closest("details");
@@ -227,7 +236,7 @@ for (const sourceForm of document.querySelectorAll(".source-form")) {
         options.append(option);
       }
       list.replaceChildren(options);
-      if (source === "products" && catalog.has(field("name").value.trim())) selectProduct();
+      if (source === "products") selectProduct();
       const itemType = source === "products" ? "product" : "nutrition ID";
       let message = `${catalog.size} ${itemType}${catalog.size === 1 ? "" : "s"} loaded.`;
       try {
@@ -267,11 +276,11 @@ for (const sourceForm of document.querySelectorAll(".source-form")) {
     fileInput.value = "";
   });
   try {
-    urlField.value = localStorage.getItem(storageKey) || "";
-    if (urlField.value) loadLink();
+    urlField.value = localStorage.getItem(storageKey) || urlField.defaultValue;
   } catch {
     // Links can still be entered and loaded when browser storage is unavailable.
   }
+  if (urlField.value) loadLink();
 }
 
 const today = new Date();
